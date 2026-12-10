@@ -1,0 +1,153 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // ---- Users collection ------------------------------------------------
+    // A profile is readable by id (needed to render a chat partner's name and
+    // presence), but the collection cannot be listed: browsing every user
+    // would defeat the point of connect codes. You reach a profile only by
+    // already knowing the uid, which requires a username + PIN.
+    match /users/{userId} {
+      allow get: if request.auth != null;
+      allow list: if false;
+
+      allow create: if request.auth != null
+                    && request.auth.uid == userId
+                    && request.resource.data.uid == userId;
+      allow update: if request.auth != null
+                    && request.auth.uid == userId;
+      allow delete: if request.auth != null
+                    && request.auth.uid == userId;
+
+      // The owner's copy of their connect code. Kept out of the public
+      // profile so that a uid alone never reveals the PIN.
+      match /private/{docId} {
+        allow read, write: if request.auth != null
+                           && request.auth.uid == userId;
+      }
+
+      // Push token registry, written and read only by the push server
+      // through the Admin SDK. Subcollections do not inherit the rules
+      // above, so this is already denied by default — stated explicitly
+      // because a registry of a person's devices deserves to be seen
+      // being closed.
+      match /devices/{deviceId} {
+        allow read, write: if false;
+      }
+    }
+
+    // ---- Username registry -----------------------------------------------
+    // Exists purely to make handles unique: `create` fails when the document
+    // already exists, so the claim batch is atomic. Never readable — the
+    // handle-to-uid mapping is only available via a connect code.
+    match /usernames/{username} {
+      allow read: if false;
+
+      allow create: if request.auth != null
+                    && request.resource.data.uid == request.auth.uid
+                    && username.matches('^[a-z0-9_]{3,20}$');
+
+      // Re-claiming a handle you already own must stay idempotent.
+      allow update: if request.auth != null
+                    && resource.data.uid == request.auth.uid
+                    && request.resource.data.uid == request.auth.uid;
+
+      allow delete: if request.auth != null
+                    && resource.data.uid == request.auth.uid;
+    }
+
+    // ---- Connect codes ---------------------------------------------------
+    // The document id IS the secret: `{username}_{pin}`. `get` is allowed so
+    // anyone holding the full code can resolve it, but `list` is denied, so
+    // the collection cannot be enumerated and a handle alone is useless.
+    match /connect/{code} {
+      allow get: if request.auth != null;
+      allow list: if false;
+
+      allow create: if request.auth != null
+                    && request.resource.data.uid == request.auth.uid
+                    && code.matches('^[a-z0-9_]{3,20}_[0-9]{6}$');
+
+      allow update: if request.auth != null
+                    && resource.data.uid == request.auth.uid
+                    && request.resource.data.uid == request.auth.uid;
+
+      allow delete: if request.auth != null
+                    && resource.data.uid == request.auth.uid;
+    }
+
+    // ---- Signaling -------------------------------------------------------
+    // WebRTC handshake data (SDP + ICE candidates) in transit between two
+    // peers. Never contains message content, and each document is deleted by
+    // the recipient as soon as it is applied to a peer connection.
+    match /signals/{signalId} {
+      allow read: if request.auth != null
+                  && resource.data.to == request.auth.uid;
+
+      allow create: if request.auth != null
+                    && request.resource.data.from == request.auth.uid
+                    && request.resource.data.to is string;
+
+      // `resource` is null when the document is already gone, and touching
+      // resource.data would then fail the rule outright. A redundant delete
+      // is harmless — the signal it referred to no longer exists.
+      allow delete: if request.auth != null
+                    && (resource == null
+                        || resource.data.to == request.auth.uid);
+
+      allow update: if false;
+    }
+
+    // ---- Retired relay ---------------------------------------------------
+    // This was a fallback transport: sealed message bodies parked here for a
+    // peer to collect when no direct path could be opened. Encrypted, and
+    // deleted on pickup — but still message content resting on a server,
+    // which is exactly what this app claims not to do. Writes are closed;
+    // what is left of the collection exists only to be drained.
+    match /relay/{messageId} {
+      allow read: if request.auth != null
+                  && resource.data.to == request.auth.uid;
+
+      // Closed. Message content is never written to this server: it travels
+      // device-to-device or it waits in the sender's outbox. Read and delete
+      // stay open so recipients can drain blobs left by older clients.
+      allow create: if false;
+
+      allow delete: if request.auth != null
+                    && (resource == null
+                        || resource.data.to == request.auth.uid);
+
+      allow update: if false;
+    }
+
+    // ---- Delivery flags --------------------------------------------------
+    // "A is holding messages for B" — metadata only, no content.
+    //
+    // The recipient may read the flags addressed to them, and nobody else
+    // can. That is what lets a device notice someone is holding mail for it
+    // and open the link itself, instead of waiting for a server to send a
+    // push telling it so.
+    match /pending/{flagId} {
+      allow read: if request.auth != null
+                  && resource.data.to == request.auth.uid;
+
+      allow create, update: if request.auth != null
+                            && request.resource.data.from == request.auth.uid;
+
+      // Cleared unconditionally once the outbox drains, so the flag may
+      // already be absent; `resource` is null then and must not be touched.
+      allow delete: if request.auth != null
+                    && (resource == null
+                        || resource.data.from == request.auth.uid);
+    }
+
+    // When each person was last nudged, so they are not pinged on every
+    // queued message. Server-side bookkeeping with no client business:
+    // readable by nobody, writable by nobody. The wake function reaches it
+    // through the Admin SDK, which bypasses these rules.
+    match /nudges/{uid} {
+      allow read, write: if false;
+    }
+  }
+}

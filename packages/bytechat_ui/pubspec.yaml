@@ -1,0 +1,87 @@
+name: bytechat_ui
+description: "ByteChat's look — styles, fonts, backgrounds and the pixel kit — shared by the chat app and the server app."
+publish_to: 'none'
+version: 0.1.0
+
+environment:
+  sdk: ^3.10.7
+  flutter: ">=3.38.0"
+
+dependencies:
+  flutter:
+    sdk: flutter
+  shared_preferences: ^2.3.2
+  provider: ^6.1.2
+  path_drawing: ^1.0.1
+  qr: ^3.0.3
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^6.0.0
+
+flutter:
+  assets:
+    - assets/icons/
+    # The OFL asks that each font's licence travel with it; these are shown
+    # on the licence page (lib/src/font_licenses.dart).
+    - assets/fonts/licenses/
+
+  fonts:
+    # Each style picks a reading face and a heading face from these, and a
+    # reader can swap the reading face. See AppFont in lib/src/theme.dart.
+    # Variable fonts have their weight set per use with fontVariations.
+
+    # Reading faces.
+    - family: JetBrainsMono
+      fonts:
+        - asset: assets/fonts/JetBrainsMono-Variable.ttf
+    - family: IBMPlexMono
+      fonts:
+        - asset: assets/fonts/IBMPlexMono-Regular.ttf
+        - asset: assets/fonts/IBMPlexMono-SemiBold.ttf
+          weight: 600
+    - family: AtkinsonMono
+      fonts:
+        - asset: assets/fonts/AtkinsonHyperlegibleMono-Variable.ttf
+    - family: SpaceGrotesk
+      fonts:
+        - asset: assets/fonts/SpaceGrotesk-Variable.ttf
+    - family: MartianMono
+      fonts:
+        - asset: assets/fonts/MartianMono-Variable.ttf
+    - family: CommitMono
+      fonts:
+        - asset: assets/fonts/CommitMono-400-Regular.otf
+        - asset: assets/fonts/CommitMono-700-Regular.otf
+          weight: 700
+
+    # Heading faces.
+    - family: Oxanium
+      fonts:
+        - asset: assets/fonts/Oxanium-Variable.ttf
+    - family: ChakraPetch
+      fonts:
+        - asset: assets/fonts/ChakraPetch-SemiBold.ttf
+    - family: SpaceMono
+      fonts:
+        - asset: assets/fonts/SpaceMono-Regular.ttf
+        - asset: assets/fonts/SpaceMono-Bold.ttf
+          weight: 700
+    - family: DepartureMono
+      fonts:
+        - asset: assets/fonts/DepartureMono-Regular.otf
+    - family: VT323
+      fonts:
+        - asset: assets/fonts/VT323-Regular.ttf
+    - family: ShareTechMono
+      fonts:
+        - asset: assets/fonts/ShareTechMono-Regular.ttf
+    - family: Silkscreen
+      fonts:
+        - asset: assets/fonts/Silkscreen-Regular.ttf
+        - asset: assets/fonts/Silkscreen-Bold.ttf
+          weight: 700
+    - family: PixelifySans
+      fonts:
+        - asset: assets/fonts/PixelifySans-Variable.ttf

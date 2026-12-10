@@ -1,0 +1,15 @@
+name: bytechat_server
+description: "The self-hosted ByteChat server: its wire protocol, the server itself, and the client that talks to it. Pure Dart, shared by both apps."
+publish_to: 'none'
+version: 0.1.0
+
+environment:
+  sdk: ^3.10.7
+
+dependencies:
+  cryptography: ^2.9.0
+  http: ^1.6.0
+
+dev_dependencies:
+  test: ^1.25.0
+  lints: ^6.0.0
